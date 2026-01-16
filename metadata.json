@@ -1,0 +1,5 @@
+{
+  "name": "MicrobeMap AI - Bacterial Identification Guide",
+  "description": "An interactive chatbot that guides users through a microbiology decision tree to identify bacteria based on lab test results, built with React and Tailwind CSS.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MicrobeMap AI - Bacterial Identification Guide (Static)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d1117; /* A darker, GitHub-like background */
+        }
+        .ai-message {
+            background-color: #161b22; /* Darker chat bubble for AI */
+            border: 1px solid #30363d;
+        }
+        .user-message {
+            background-color: #016dcb; /* A vibrant blue for user */
+            color: white;
+            align-self: flex-end;
+        }
+        .warning-message {
+             background-color: #2e2418;
+             border: 1px solid #78552b;
+        }
+        .quick-reply-btn {
+            transition: all 0.2s ease-in-out;
+            background-color: #21262d;
+            border: 1px solid #30363d;
+        }
+        .quick-reply-btn:hover {
+            background-color: #30363d;
+            border-color: #8b949e;
+        }
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d1117;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #21262d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #30363d;
+        }
+        .final-report-grid {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 0.75rem 1rem;
+            align-items: flex-start;
+        }
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+        }
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            background-color: #8b949e;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+    </style>
+</head>
+<body class="text-gray-300 flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl mx-auto flex flex-col h-[90vh] bg-[#0d1117] border border-[#30363d] rounded-lg shadow-2xl">
+        <!-- Header -->
+        <header class="bg-[#161b22] p-4 rounded-t-lg flex items-center gap-4 border-b border-[#30363d]">
+            <div class="w-10 h-10 bg-cyan-600 rounded-full flex items-center justify-center text-white">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><path d="m10 13-1.5 2 1.5 2"></path><path d="m14 13 1.5 2-1.5 2"></path></svg>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-white">MicrobeMap AI</h1>
+                <p class="text-sm text-gray-400">Your Interactive Microbiology Guide</p>
+            </div>
+        </header>
+
+        <!-- Chat Area -->
+        <div id="chat-window" class="flex-1 p-4 overflow-y-auto flex flex-col space-y-4">
+            <!-- Messages will be appended here -->
+        </div>
+
+        <!-- Input Area -->
+        <div id="input-area" class="p-4 border-t border-[#30363d]">
+            <div id="quick-replies" class="flex flex-wrap gap-2 mb-3">
+                <!-- Quick reply buttons will be generated here -->
+            </div>
+            <div class="flex gap-2">
+                <input type="text" id="user-input" class="w-full p-3 bg-[#0d1117] border border-[#30363d] rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 text-white" placeholder="Enter test result...">
+                <button id="send-btn" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold p-3 rounded-lg flex-shrink-0 transition-colors" aria-label="Send">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" transform="rotate(90)">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                </button>
+                 <button id="reset-btn" class="bg-red-600 hover:bg-red-700 text-white font-bold p-3 rounded-lg flex-shrink-0 transition-colors" aria-label="Reset">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M21 21v-5h-5"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- DOM Elements ---
+    const chatWindow = document.getElementById('chat-window');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const quickRepliesContainer = document.getElementById('quick-replies');
+    const inputArea = document.getElementById('input-area');
+
+    // --- State Management ---
+    let diagnosticState = {
+        history: [], // Stores { question, answer } objects
+        currentQuestion: null,
+    };
+    
+    // --- Knowledge Base & Decision Tree Logic ---
+    const KNOWLEDGE_BASE = {
+        initial: {
+            question: "Hello. I am MicrobeMap AI. Let's begin the diagnostic process.<br><br>What is the Gram stain result and morphology?",
+            replies: ["Gram-positive cocci in clusters", "Gram-positive cocci in chains/pairs", "Gram-negative bacilli / coccobacilli", "Gram-negative cocci (typically diplococci)", "Gram-positive bacilli"],
+            next: (answer) => {
+                if (answer.includes('gram-positive cocci')) return 'ask_catalase';
+                if (answer.includes('gram-negative bacilli / coccobacilli')) return 'ask_oxidase';
+                if (answer.includes('gram-negative cocci')) return 'ask_oxidase_gndc';
+                if (answer.includes('gram-positive bacilli')) return 'ask_catalase_gpb';
+                return 'unknown_path';
+            }
+        },
+        // Gram-Positive Cocci
+        ask_catalase: {
+            question: "What is the result of the Catalase test?",
+            replies: ["Positive", "Negative"],
+            next: (answer) => {
+                if (answer === 'positive') return 'ask_coagulase';
+                if (answer === 'negative') return 'ask_hemolysis';
+                return 'unknown_path';
+            }
+        },
+        ask_coagulase: { question: "What is the Coagulase test result?", replies: ["Positive", "Negative"], next: (answer) => (answer === 'positive' ? 'ask_staph_aurex' : 'report_staph_coag_neg') },
+        ask_staph_aurex: { question: "What is the latex agglutination result?", replies: ["Positive", "Negative"], next: (answer) => (answer === 'positive' ? 'report_staph_aureus' : 'report_staph_aureus_latex_neg') },
+        ask_hemolysis: { 
+            question: "What is the hemolysis pattern on Blood Agar?", 
+            replies: ["Beta-hemolytic", "Alpha-hemolytic", "Gamma-hemolytic (none)", "Indeterminate / Unclear"], 
+            next: (answer) => {
+                answer = answer.toLowerCase();
+                if (answer.includes('beta-hemolytic')) return 'ask_camp_test';
+                if (answer.includes('alpha-hemolytic')) return 'ask_optochin';
+                if (answer.includes('gamma-hemolytic')) return 'ask_bile_esculin';
+                if (answer.includes('indeterminate')) return 'ask_pyr_or_nacl';
+                return 'unknown_path';
+            } 
+        },
+        ask_camp_test: { question: "What is the CAMP test result?", replies: ["Positive", "Negative"], next: (answer) => (answer.toLowerCase() === 'positive' ? 'report_strep_agalactiae' : 'report_strep_pyogenes') },
+        ask_optochin: { question: "What is the Optochin susceptibility?", replies: ["Susceptible", "Resistant"], next: (answer) => (answer.toLowerCase() === 'susceptible' ? 'report_strep_pneumoniae' : 'report_strep_viridans') },
+        ask_bile_esculin: { question: "What is the Bile Esculin test result?", replies: ["Positive", "Negative"], next: (answer) => (answer.toLowerCase() === 'positive' ? 'report_enterococcus' : 'report_strep_non_entero') },
+        ask_pyr_or_nacl: {
+            question: "Since hemolysis is unclear, a key biochemical test is needed. What is the result of the PYR test or growth in 6.5% NaCl broth?",
+            replies: ["Positive", "Negative"],
+            next: (answer) => (answer.toLowerCase() === 'positive' ? 'report_enterococcus' : 'report_strep_non_entero')
+        },
+        
+        // Gram-Positive Bacilli
+        ask_catalase_gpb: { question: "What is the Catalase test result for the Gram-positive bacillus?", replies: ["Positive", "Negative"], next: (answer) => (answer === 'positive' ? 'ask_spores' : 'unknown_path_gpb') },
+        ask_spores: { question: "Are spores observed?", replies: ["Spores observed", "No spores observed"], next: (answer) => (answer.includes('spores observed') ? 'report_bacillus' : 'ask_motility_hemolysis_listeria') },
+        ask_motility_hemolysis_listeria: {
+            question: "The absence of spores points towards *Listeria* or *Corynebacterium*. What is the motility at 22°C and hemolysis pattern on Blood Agar?",
+            replies: ["Tumbling motility, Beta-hemolytic", "Non-motile, Non-hemolytic"],
+            next: (answer) => (answer.includes('motility') ? 'report_listeria' : 'report_corynebacterium')
+        },
+        
+        // Gram-Negative Bacilli / Coccobacilli
+        ask_oxidase: { question: "What is the Oxidase test result?", replies: ["Positive", "Negative"], next: (answer) => (answer === 'negative' ? 'ask_hektoen' : 'ask_motility_for_oxidase_pos_gnb') },
+        ask_motility_for_oxidase_pos_gnb: {
+            question: "An Oxidase-positive result points towards several genera. What is the motility result?",
+            replies: ["Motile", "Non-motile"],
+            next: (answer) => (answer === 'motile' ? 'ask_of_test_motile' : 'report_moraxella')
+        },
+        ask_of_test_motile: {
+            question: "Motile organisms like *Pseudomonas* and *Vibrio* are differentiated by their metabolism. What is the Oxidation/Fermentation (O/F) test result?",
+            replies: ["Oxidizer (O)", "Fermenter (F)"],
+            next: (answer) => (answer.includes('oxidizer') ? 'report_pseudomonas' : 'report_vibrio')
+        },
+        ask_hektoen: { question: "What is the colony appearance on Hektoen Enteric (HE) Agar?", replies: ["Yellow / salmon-pink colonies", "Blue-green colonies (no black centers)", "Blue-green colonies with black centers"], next: () => 'ask_tsi_gnb' },
+        ask_tsi_gnb: {
+            question: "What are the results on TSI medium (slant/butt/gas/H2S)? Example: 'K/A H2S+'",
+            replies: ["A/A, Gas+, H2S-", "K/A, H2S+", "K/A, H2S-", "K/K (non-fermenter)"],
+            next: (answer) => {
+                const hektoenAnswer = diagnosticState.history.find(item => item.question.includes('Hektoen'))?.answer || '';
+                if (hektoenAnswer) {
+                    const hektoenIsLF = hektoenAnswer.toLowerCase().includes('yellow');
+                    const tsiIsLF = answer.toLowerCase().includes('a/a');
+                    if (hektoenIsLF !== tsiIsLF) return 'contradiction_hektoen_tsi';
+                }
+                if (answer.includes('a/a')) return 'ask_indole';
+                if (answer.includes('k/a') && answer.includes('h2s+')) return 'ask_citrate_h2s';
+                if (answer.includes('k/a') && !answer.includes('h2s')) return 'ask_citrate_no_h2s';
+                if (answer.includes('k/k')) return 'report_acinetobacter';
+                return 'unknown_path';
+            }
+        },
+        contradiction_hektoen_tsi: {
+            isWarning: true,
+            question: "<b>Biochemical Contradiction Detected</b><br><br>The Hektoen result suggests one type of lactose reaction, while the TSI result suggests another. Please clarify how to proceed:",
+            replies: ["Trust Hektoen (Lactose Fermenter)", "Trust TSI (Non-Lactose Fermenter)", "Restart Diagnosis"],
+            next: (answer) => {
+                 if (answer.includes('hektoen')) return 'ask_indole';
+                 if (answer.includes('tsi')) {
+                     const lastTSI = diagnosticState.history[diagnosticState.history.length-1].answer.toLowerCase();
+                     if (lastTSI.includes('h2s+')) return 'ask_citrate_h2s';
+                     return 'ask_citrate_no_h2s';
+                 }
+                 if (answer.includes('restart')) return 'initial';
+                 return 'unknown_path';
+            }
+        },
+        ask_indole: { question: "What is the Indole test result?", replies: ["Positive", "Negative"], next: (answer) => (answer === 'positive' ? 'ask_rm_vp_ecoli' : 'ask_motility_vp_klebsiella') },
+        ask_rm_vp_ecoli: { question: "What are the Methyl Red (RM) and Voges-Proskauer (VP) results?", replies: ["RM+, VP-", "RM-, VP+"], next: (answer) => (answer.includes('rm+, vp-') ? 'report_ecoli' : 'report_klebsiella_oxytoca') },
+        ask_citrate_h2s: { question: "What is the Citrate utilization result?", replies: ["Positive", "Negative"], next: (answer) => (answer === 'positive' ? 'report_salmonella' : 'ask_urease_proteus') },
+        ask_citrate_no_h2s: { question: "What is the Citrate utilization result?", replies: ["Positive", "Negative"], next: (answer) => (answer === 'negative' ? 'report_shigella' : 'ask_urease_for_cit_pos_nlf') },
+        ask_urease_for_cit_pos_nlf: {
+            question: "This K/A, Citrate-positive profile suggests several genera. What is the Urease test result?",
+            replies: ["Positive", "Negative"],
+            next: (answer) => (answer === 'positive' ? 'report_morganella_providencia' : 'report_citrobacter')
+        },
+        ask_urease_proteus: {
+            question: "This profile (K/A, H2S+, Citrate-neg) points towards *Proteus* or *Salmonella*. What is the Urease test result?",
+            replies: ["Positive (Rapid)", "Negative"],
+            next: (answer) => (answer.includes('positive') ? 'report_proteus' : 'report_salmonella_cit_neg')
+        },
+        ask_motility_vp_klebsiella: {
+            question: "This profile suggests the Klebsiella-Enterobacter-Serratia group. To differentiate, what are the Motility and VP test results?",
+            replies: ["Non-motile, VP+", "Motile, VP+", "Motile, VP-"],
+            next: (answer) => {
+                if(answer.includes('non-motile')) return 'report_klebsiella';
+                if(answer.includes('motile, vp+')) return 'report_enterobacter';
+                if(answer.includes('motile, vp-')) return 'report_serratia';
+                return 'unknown_path';
+            }
+        },
+
+        // Gram-Negative Cocci (Diplococci)
+        ask_oxidase_gndc: {
+            question: "For Gram-negative cocci, the primary differentiation involves *Neisseria*. What is the Oxidase test result?",
+            replies: ["Positive", "Negative"],
+            next: (answer) => (answer === 'positive' ? 'ask_glucose_fermentation_neisseria' : 'unknown_path_gndc_neg')
+        },
+        ask_glucose_fermentation_neisseria: {
+            question: "An Oxidase-positive result points to the *Neisseria* genus, or *Moraxella*. What is the result of the glucose fermentation test?",
+            replies: ["Glucose fermented", "Glucose not fermented"],
+            next: (answer) => (answer.includes('fermented') ? 'ask_maltose_fermentation_neisseria' : 'report_moraxella')
+        },
+        ask_maltose_fermentation_neisseria: {
+            question: "Glucose fermentation is characteristic of *Neisseria*. What is the maltose fermentation result?",
+            replies: ["Maltose fermented", "Maltose not fermented"],
+            next: (answer) => (answer.includes('fermented') ? 'report_neisseria_meningitidis' : 'report_neisseria_gonorrhoeae')
+        },
+        
+        // --- End States ---
+        unknown_path: { question: "The diagnostic pathway is ambiguous with these results. Please verify your tests and use the reset button to start a new session." },
+        unknown_path_gpb: { question: "The pathway for Catalase-negative Gram-positive bacilli is complex and requires more specialized tests. Please use the reset button to start a new session." },
+        unknown_path_gndc_neg: { question: "An Oxidase-negative Gram-negative coccus is an unusual finding. Please verify the Gram stain and Oxidase test, and restart the session if needed." },
+
+        // --- Final Reports ---
+        report_staph_aureus: { isReport: true, id: 'Staphylococcus aureus', confirmation: "Confirm with a commercial biochemical panel." },
+        report_staph_aureus_latex_neg: { isReport: true, id: 'Possible Staphylococcus aureus', confirmation: "The positive Coagulase is significant, but the negative latex test is atypical. Confirm with a commercial panel." },
+        report_staph_coag_neg: { isReport: true, id: 'Coagulase-Negative Staphylococcus', confirmation: "Speciation requires a commercial panel." },
+        report_strep_agalactiae: { isReport: true, id: 'Streptococcus agalactiae (Group B)', confirmation: "Confirm with latex agglutination for Group B antigen." },
+        report_strep_pyogenes: { isReport: true, id: 'Streptococcus pyogenes (Group A)', confirmation: "Confirm with latex agglutination for Group A antigen or the PYR test." },
+        report_strep_pneumoniae: { isReport: true, id: 'Streptococcus pneumoniae', confirmation: "Confirm with the Bile Solubility test (positive)." },
+        report_strep_viridans: { isReport: true, id: 'Viridans Group Streptococcus', confirmation: "Speciation requires a commercial panel." },
+        report_strep_non_entero: { isReport: true, id: 'Streptococcus species (non-Enterococcus)', confirmation: "This may be *Streptococcus bovis* group (Group D) or other non-hemolytic streptococci. Speciation requires a commercial panel." },
+        report_enterococcus: { isReport: true, id: 'Enterococcus species', confirmation: "Confirm with growth in 6.5% NaCl broth or the PYR test." },
+        report_ecoli: { isReport: true, id: 'Escherichia coli', confirmation: "Confirm with a commercial panel (e.g., API 20E)." },
+        report_klebsiella_oxytoca: { isReport: true, id: 'Klebsiella oxytoca', confirmation: "This profile (Indole+, RM-, VP+) is characteristic. Confirm with a commercial panel." },
+        report_klebsiella: { isReport: true, id: 'Klebsiella pneumoniae', confirmation: "Confirm with a commercial panel." },
+        report_enterobacter: { isReport: true, id: 'Enterobacter cloacae complex', confirmation: "Confirm with a commercial panel." },
+        report_serratia: { isReport: true, id: 'Serratia marcescens', confirmation: "Confirm with the DNase test or a commercial panel." },
+        report_salmonella: { isReport: true, id: 'Salmonella species', confirmation: "Confirm with serotyping or a commercial panel." },
+        report_salmonella_cit_neg: { isReport: true, id: 'Possible Salmonella species', confirmation: "This profile (K/A, H2S+, Citrate-neg, Urease-neg) is suggestive of *Salmonella*. Confirm with serotyping." },
+        report_shigella: { isReport: true, id: 'Shigella species', confirmation: "Confirm with serotyping or a commercial panel." },
+        report_proteus: { isReport: true, id: 'Proteus species', confirmation: "Confirm with a commercial panel." },
+        report_citrobacter: { isReport: true, id: 'Citrobacter species', confirmation: "Confirm with a commercial panel."},
+        report_morganella_providencia: { isReport: true, id: 'Morganella/Providencia group', confirmation: "Confirm with a commercial panel."},
+        report_pseudomonas: { isReport: true, id: 'Pseudomonas aeruginosa', confirmation: "Confirm with growth at 42°C, pigment production, or a non-fermenter panel." },
+        report_vibrio: { isReport: true, id: 'Vibrio species', confirmation: "Confirm with the string test, TCBS agar growth, or a commercial panel." },
+        report_bacillus: { isReport: true, id: 'Bacillus species', confirmation: "Speciation requires a commercial panel." },
+        report_listeria: { isReport: true, id: 'Listeria monocytogenes', confirmation: "Confirm with a CAMP test (block-type hemolysis) or a commercial panel." },
+        report_corynebacterium: { isReport: true, id: 'Corynebacterium species (diphtheroids)', confirmation: "Confirm with a panel (e.g., API Coryne). If C. diphtheriae is suspected, the Elek test for toxin production is required." },
+        report_acinetobacter: { isReport: true, id: 'Acinetobacter baumannii complex', confirmation: "Confirm with a commercial non-fermenter panel." },
+        report_moraxella: { isReport: true, id: 'Moraxella catarrhalis', confirmation: "Confirm with a butyrate esterase test (positive)." },
+        report_neisseria_meningitidis: { isReport: true, id: 'Neisseria meningitidis', confirmation: "Confirm with a commercial panel and/or serotyping." },
+        report_neisseria_gonorrhoeae: { isReport: true, id: 'Neisseria gonorrhoeae', confirmation: "Confirm with a commercial panel. Nucleic acid amplification tests (NAAT) are standard for direct clinical specimens." },
+    };
+    
+    // --- UI & Logic Functions ---
+    const showTypingIndicator = () => {
+        const indicator = document.createElement('div');
+        indicator.id = 'typing-indicator';
+        indicator.className = 'typing-indicator';
+        indicator.innerHTML = '<span></span><span></span><span></span>';
+        chatWindow.appendChild(indicator);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    };
+
+    const removeTypingIndicator = () => {
+        const indicator = document.getElementById('typing-indicator');
+        if (indicator) indicator.remove();
+    };
+
+    const addMessage = (content, type, isHtml = false, isWarning = false) => {
+        return new Promise(resolve => {
+            const messageDiv = document.createElement('div');
+            let messageClass = 'ai-message';
+            if (type === 'user') messageClass = 'user-message';
+            if (isWarning) messageClass = 'warning-message';
+            
+            messageDiv.className = `p-3 rounded-lg max-w-md shadow-md ${messageClass}`;
+            messageDiv.innerHTML = isHtml ? content : content.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            
+            chatWindow.appendChild(messageDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            resolve();
+        });
+    };
+    
+    const generateDynamicPathway = (history) => {
+        return history.map(item => {
+            const questionSimple = item.question.split('<br>')[0].replace('What is the ', '').replace(' result?', '').replace(' appearance of the colonies on', '').replace(' pattern on', '').replace('?', '');
+            return `<b>${questionSimple}:</b> ${item.answer}`;
+        });
+    };
+
+    const displayFinalReport = (reportNode) => {
+        const pathwaySteps = generateDynamicPathway(diagnosticState.history);
+        const reportHtml = `
+            <div class="bg-[#161b22] p-4 rounded-lg shadow-md border border-cyan-500">
+                <h2 class="text-lg font-bold mb-3 border-b border-[#30363d] pb-2 text-cyan-300">Final Identification Report</h2>
+                <div class="final-report-grid">
+                    <span class="font-semibold text-cyan-400">🆔 Identification:</span>
+                    <span class="font-bold text-lg text-white">${reportNode.id}</span>
+
+                    <span class="font-semibold text-cyan-400 align-top">🔬 Pathway:</span>
+                    <div>${pathwaySteps.map(step => `<div>${step}</div>`).join('')}</div>
+
+                    <span class="font-semibold text-cyan-400">✅ Confirmation:</span>
+                    <span class="text-gray-300">${reportNode.confirmation}</span>
+                </div>
+            </div>
+            <div class="ai-message mt-4">Please use the reset button to start a new identification session.</div>
+        `;
+        addMessage(reportHtml, 'ai', true);
+        // Instead of hiding the input area, disable the input/send button
+        // This keeps the reset button visible and available.
+        userInput.disabled = true;
+        sendBtn.disabled = true;
+        userInput.placeholder = 'Reset to begin a new diagnosis.';
+        quickRepliesContainer.style.display = 'none'; // Hide quick replies
+        quickRepliesContainer.innerHTML = '';
+    };
+
+    const setQuickReplies = (replies) => {
+        quickRepliesContainer.innerHTML = '';
+        if (!replies || replies.length === 0) {
+            quickRepliesContainer.style.display = 'none';
+            userInput.focus();
+            return;
+        }
+        quickRepliesContainer.style.display = 'flex';
+        replies.forEach(reply => {
+            const button = document.createElement('button');
+            button.textContent = reply;
+            button.className = 'quick-reply-btn text-sm text-gray-300 py-1 px-3 rounded-full';
+            button.onclick = () => {
+                userInput.value = reply;
+                handleUserInput();
+            };
+            quickRepliesContainer.appendChild(button);
+        });
+    };
+
+    const processState = (stateKey) => {
+        const node = KNOWLEDGE_BASE[stateKey] || KNOWLEDGE_BASE['unknown_path'];
+        diagnosticState.currentQuestion = stateKey;
+
+        showTypingIndicator();
+        setQuickReplies([]);
+        userInput.disabled = true;
+        sendBtn.disabled = true;
+
+        setTimeout(() => {
+            removeTypingIndicator();
+            if (node.isReport) {
+                displayFinalReport(node);
+            } else {
+                addMessage(node.question, 'ai', true, node.isWarning);
+                setQuickReplies(node.replies);
+            }
+            userInput.disabled = false;
+            sendBtn.disabled = false;
+            userInput.focus();
+        }, 800);
+    };
+
+    const handleUserInput = () => {
+        const answer = userInput.value.trim();
+        if (!answer || userInput.disabled) return;
+
+        addMessage(answer, 'user');
+        
+        const currentNode = KNOWLEDGE_BASE[diagnosticState.currentQuestion];
+        if (currentNode && !currentNode.isReport) {
+            if(diagnosticState.currentQuestion !== 'contradiction_hektoen_tsi'){
+                diagnosticState.history.push({ question: currentNode.question, answer });
+            }
+            const nextStateKey = currentNode.next(answer.toLowerCase());
+            if (nextStateKey === 'initial') {
+                resetSession();
+                return;
+            }
+            processState(nextStateKey);
+        }
+
+        userInput.value = '';
+    };
+
+    const resetSession = () => {
+        diagnosticState = { history: [], currentQuestion: null };
+        chatWindow.innerHTML = '';
+        inputArea.style.display = 'block';
+        userInput.placeholder = 'Enter test result...';
+        processState('initial');
+    };
+
+    // --- Event Listeners ---
+    sendBtn.addEventListener('click', handleUserInput);
+    resetBtn.addEventListener('click', resetSession);
+    userInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            handleUserInput();
+        }
+    });
+
+    // --- Initial Load ---
+    document.addEventListener('DOMContentLoaded', () => {
+       resetSession();
+    });
+
+</script>
+</body>
+</html>
